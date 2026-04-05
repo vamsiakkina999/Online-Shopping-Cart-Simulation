@@ -60,6 +60,7 @@ public class SupplierDashboard extends JFrame {
         s.add(menuItem("Manage Inventory", "/icons/products.png"));
         s.add(menuItem("My Orders", "/icons/orders.png"));
         s.add(menuItem("Revenue Stats", "/icons/revenue.png"));
+        s.add(menuItem("My Profile", "/icons/profile.png"));
 
         s.add(Box.createVerticalGlue());
         s.add(menuItem("Logout", "/icons/logout.png"));
@@ -106,6 +107,9 @@ public class SupplierDashboard extends JFrame {
                         break;
                     case "Revenue Stats":
                         showRevenueStats();
+                        break;
+                    case "My Profile":
+                        editProfile();
                         break;
                     case "Logout":
                         new Login().setVisible(true);
@@ -302,8 +306,17 @@ public class SupplierDashboard extends JFrame {
         JLabel image = new JLabel("", SwingConstants.CENTER);
         image.setPreferredSize(new Dimension(0, 120));
         try {
-            image.setIcon(new ImageIcon(new ImageIcon(getClass().getResource(img))
-                    .getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+            java.net.URL imgUrl = getClass().getResource(img);
+            if (imgUrl != null) {
+                image.setIcon(new ImageIcon(new ImageIcon(imgUrl).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+            } else {
+                java.io.File f = new java.io.File("src" + img);
+                if (f.exists()) {
+                    image.setIcon(new ImageIcon(new ImageIcon(f.getAbsolutePath()).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+                } else {
+                    image.setText("No Image");
+                }
+            }
         } catch (Exception e) {
             image.setText("No Image");
         }
@@ -325,6 +338,12 @@ public class SupplierDashboard extends JFrame {
         JLabel lblStock = new JLabel("Stock: " + stock);
         lblStock.setFont(Theme.SMALL);
 
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        btns.setBackground(Color.WHITE);
+
+        JButton edit = createBtn("Edit", Theme.BLUE);
+        edit.addActionListener(e -> editProduct(id, name, price, stock, img, desc, cat));
+
         JButton delete = createBtn("Delete", Color.RED);
         delete.addActionListener(e -> {
             try (Connection con = DBConnection.getConnection()) {
@@ -336,12 +355,16 @@ public class SupplierDashboard extends JFrame {
             }
         });
 
+        btns.add(edit);
+        btns.add(Box.createHorizontalStrut(10));
+        btns.add(delete);
+
         info.add(lblName);
         info.add(lblCat);
         info.add(lblPrice);
         info.add(lblStock);
         info.add(Box.createVerticalStrut(10));
-        info.add(delete);
+        info.add(btns);
 
         card.add(info, BorderLayout.CENTER);
         return card;
@@ -397,7 +420,7 @@ public class SupplierDashboard extends JFrame {
         JTextArea txtDesc = new JTextArea(3, 20);
         txtDesc.setLineWrap(true);
         txtDesc.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-        JComboBox<String> catBox = new JComboBox<>(new String[] { "Electronics", "Clothing", "Shoes" });
+        JComboBox<String> catBox = new JComboBox<>(new String[] { "Electronics", "Fashion", "Footwear" });
 
         JLabel lblImgPath = new JLabel("No image selected");
         final String[] selectedPath = { "/icons/products.png" };
@@ -407,9 +430,23 @@ public class SupplierDashboard extends JFrame {
             JFileChooser chooser = new JFileChooser("src/icons");
             int res = chooser.showOpenDialog(dialog);
             if (res == JFileChooser.APPROVE_OPTION) {
-                String path = chooser.getSelectedFile().getName();
+                java.io.File selectedFile = chooser.getSelectedFile();
+                String path = selectedFile.getName();
                 selectedPath[0] = "/icons/" + path;
                 lblImgPath.setText(path);
+                try {
+                    java.io.File dest = new java.io.File("src/icons", path);
+                    if (!selectedFile.getAbsolutePath().equals(dest.getAbsolutePath())) {
+                        java.nio.file.Files.copy(selectedFile.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    java.io.File binDest = new java.io.File("build/classes/icons", path);
+                    if (!selectedFile.getAbsolutePath().equals(binDest.getAbsolutePath())) {
+                        java.nio.file.Files.createDirectories(binDest.getParentFile().toPath());
+                        java.nio.file.Files.copy(selectedFile.toPath(), binDest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch(Exception ex) {
+                    ex.printStackTrace();
+                }
             }
         });
 
@@ -490,6 +527,129 @@ public class SupplierDashboard extends JFrame {
         dialog.setVisible(true);
     }
 
+    void editProduct(int id, String name, double price, int stock, String img, String desc, String cat) {
+        JDialog dialog = new JDialog(this, "Edit Product", true);
+        dialog.setSize(450, 600);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JTextField txtName = new JTextField(name, 20);
+        JTextField txtPrice = new JTextField(String.valueOf(price), 20);
+        JTextField txtStock = new JTextField(String.valueOf(stock), 20);
+        JTextArea txtDesc = new JTextArea(desc, 3, 20);
+        txtDesc.setLineWrap(true);
+        txtDesc.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+        JComboBox<String> catBox = new JComboBox<>(new String[] { "Electronics", "Fashion", "Footwear" });
+        catBox.setSelectedItem(cat);
+
+        JLabel lblImgPath = new JLabel(img.replace("/icons/", ""));
+        final String[] selectedPath = { img };
+
+        JButton btnPick = new JButton("Pick Image");
+        btnPick.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser("src/icons");
+            int res = chooser.showOpenDialog(dialog);
+            if (res == JFileChooser.APPROVE_OPTION) {
+                java.io.File selectedFile = chooser.getSelectedFile();
+                String path = selectedFile.getName();
+                selectedPath[0] = "/icons/" + path;
+                lblImgPath.setText(path);
+                try {
+                    java.io.File dest = new java.io.File("src/icons", path);
+                    if (!selectedFile.getAbsolutePath().equals(dest.getAbsolutePath())) {
+                        java.nio.file.Files.copy(selectedFile.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    java.io.File binDest = new java.io.File("build/classes/icons", path);
+                    if (!selectedFile.getAbsolutePath().equals(binDest.getAbsolutePath())) {
+                        java.nio.file.Files.createDirectories(binDest.getParentFile().toPath());
+                        java.nio.file.Files.copy(selectedFile.toPath(), binDest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch(Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        JButton btnSave = createBtn("Update Product", Theme.ORANGE);
+        btnSave.addActionListener(e -> {
+            try (Connection con = DBConnection.getConnection()) {
+                PreparedStatement pst = con.prepareStatement(
+                        "UPDATE products SET name=?, price=?, stock=?, image_path=?, description=?, category=? WHERE id=?");
+                pst.setString(1, txtName.getText());
+                pst.setDouble(2, Double.parseDouble(txtPrice.getText()));
+                pst.setInt(3, Integer.parseInt(txtStock.getText()));
+                pst.setString(4, selectedPath[0]);
+                pst.setString(5, txtDesc.getText());
+                pst.setString(6, catBox.getSelectedItem().toString());
+                pst.setInt(7, id);
+                pst.executeUpdate();
+                loadProducts();
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Product Updated!");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, "Error: " + ex.getMessage());
+            }
+        });
+
+        int row = 0;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Name:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(txtName, gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Price:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(txtPrice, gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Stock:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(txtStock, gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Category:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(catBox, gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Description:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(new JScrollPane(txtDesc), gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Image:"), gbc);
+        gbc.gridx = 1;
+        dialog.add(btnPick, gbc);
+
+        row++;
+        gbc.gridx = 1;
+        gbc.gridy = row;
+        dialog.add(lblImgPath, gbc);
+
+        row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.gridwidth = 2;
+        dialog.add(btnSave, gbc);
+
+        dialog.setVisible(true);
+    }
+
     void deleteProduct() {
         int row = table.getSelectedRow();
         if (row == -1)
@@ -502,5 +662,89 @@ public class SupplierDashboard extends JFrame {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    void editProfile() {
+        JDialog dialog = new JDialog(this, "Edit My Profile", true);
+        dialog.setSize(450, 450);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JTextField txtName = new JTextField(20);
+        JTextField txtEmail = new JTextField(20);
+        JTextField txtMobile = new JTextField(20);
+        JTextField txtAge = new JTextField(20);
+        JTextArea txtAddress = new JTextArea(3, 20);
+        txtAddress.setLineWrap(true);
+        txtAddress.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+
+        try (Connection con = DBConnection.getConnection()) {
+            PreparedStatement ps = con.prepareStatement("SELECT * FROM users WHERE id=?");
+            ps.setInt(1, supplierId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                txtName.setText(rs.getString("username"));
+                txtEmail.setText(rs.getString("email"));
+                txtMobile.setText(rs.getString("mobile"));
+                txtAge.setText(String.valueOf(rs.getInt("age")));
+                txtAddress.setText(rs.getString("address"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        JButton btnSave = createBtn("Save Details", Theme.ORANGE);
+        btnSave.addActionListener(e -> {
+            try (Connection con = DBConnection.getConnection()) {
+                PreparedStatement ps = con.prepareStatement("UPDATE users SET username=?, email=?, mobile=?, age=?, address=? WHERE id=?");
+                ps.setString(1, txtName.getText().trim());
+                ps.setString(2, txtEmail.getText().trim());
+                ps.setString(3, txtMobile.getText().trim());
+                try {
+                    ps.setInt(4, Integer.parseInt(txtAge.getText().trim()));
+                } catch(Exception ex) {
+                    ps.setNull(4, java.sql.Types.INTEGER);
+                }
+                ps.setString(5, txtAddress.getText().trim());
+                ps.setInt(6, supplierId);
+                ps.executeUpdate();
+                
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Profile Updated Successfully!");
+            } catch (SQLIntegrityConstraintViolationException ex) {
+                JOptionPane.showMessageDialog(dialog, "Username or Email already exists!");
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(dialog, "Error: " + ex.getMessage());
+            }
+        });
+
+        int row = 0;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Username:"), gbc);
+        gbc.gridx = 1; dialog.add(txtName, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Email:"), gbc);
+        gbc.gridx = 1; dialog.add(txtEmail, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Mobile:"), gbc);
+        gbc.gridx = 1; dialog.add(txtMobile, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Age:"), gbc);
+        gbc.gridx = 1; dialog.add(txtAge, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Address:"), gbc);
+        gbc.gridx = 1; dialog.add(new JScrollPane(txtAddress), gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2; dialog.add(btnSave, gbc);
+
+        dialog.setVisible(true);
     }
 }

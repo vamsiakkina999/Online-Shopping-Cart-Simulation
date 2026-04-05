@@ -1,45 +1,64 @@
-# Ekart Shopping Cart Simulation
+# Online Shopping Cart Simulation (AVVJ Cart)
 
-A Java desktop shopping cart simulation with user, supplier, and admin dashboards, backed by a MySQL database.
+A Java Swing desktop application that simulates an online shopping cart with roles for admin, supplier, and user. It includes authentication, product browsing, cart/checkout flow, and a MySQL-backed data layer.
 
 ## Features
-- User authentication (sign up, login, forgot password)
-- Role-based dashboards (user, supplier, admin)
-- Product and category UI with bundled icons
-- Database-backed data flow via MySQL
+- Role-based login (admin, supplier, user)
+- Product catalog with categories and images
+- Cart and order management
+- Wallet balance per user
+- Admin approval flow for accounts
 
 ## Tech Stack
-- Java (Swing UI)
+- Java (Swing GUI)
 - MySQL
 - Ant/NetBeans project structure
+- JDBC (MySQL Connector/J)
+
+## Project Structure
+- `src/` Java source (main entry: `user.Login`)
+- `lib/` JDBC and mail dependencies
+- `database.sql` DB schema + seed data
+- `run.bat` Quick compile/run script (Windows)
 
 ## Prerequisites
-- JDK 17+ (tested with JDK 25.0.1)
-- MySQL Server
+- JDK 8+ installed and on PATH
+- MySQL Server 8+ running locally
 
 ## Setup
-1. Create the database and import the schema/data:
-   - Use the provided `database.sql` file.
-   - Example:
+1. **Create the database**
+   - Open MySQL and run:
+     ```sql
+     source database.sql;
+     ```
+   - Or from terminal:
      ```bash
      mysql -u root -p < database.sql
      ```
-   - The code expects the database name `avvj_cart` by default.
 
-2. Update database credentials in `src/user/DBConnection.java`:
-   - `URL`, `USER`, and `PASS` should match your local MySQL setup.
-   - Do not commit real passwords to GitHub.
+2. **Configure DB credentials**
+   - Update the username/password in:
+     - `src/user/DBConnection.java`
+   - Default in this repo:
+     - URL: `jdbc:mysql://localhost:3306/avvj_cart`
+     - User: `root`
+     - Password: `vamsi999`
 
-3. Ensure the MySQL JDBC driver is present in `lib/` (already included in this repo).
+3. **Run the app**
+   - Double-click `run.bat`, or run:
+     ```bash
+     .\run.bat
+     ```
+   - This compiles and launches `user.Login`.
 
-## Run (Windows)
-```bat
-run.bat
-```
+## Default Users (from `database.sql`)
+- Admin: `admin` / `admin123`
+- Supplier: `supplier` / `supp123`
+- User: `akira` / `akira123`
 
 ## Notes
-- If you see a `java.nio.file.AccessDeniedException` during compilation, ensure no process is locking JARs in `lib/` and that your antivirus is not blocking access.
-- This is a NetBeans/Ant-style project; you can also open it directly in NetBeans and run it from the IDE.
+- If you change DB password, keep `DBConnection.java` in sync.
+- `UpdateDB.java` contains optional migration logic for adding size columns.
 
 ## License
-Add a license of your choice before publishing.
+This project is for educational/demo purposes.

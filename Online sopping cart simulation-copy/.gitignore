@@ -1,26 +1,60 @@
-# Build outputs
-/build/
-/dist/
-/out/
-/target/
+# Compiled class files
 
-# NetBeans
+*.class
+
+# Log files
+
+*.log
+
+# Build folders
+
+/build/
+/build/classes/
+/dist/
+
+# NetBeans project private settings
+
 /nbproject/private/
-/nbproject/build-impl.xml
-/nbproject/genfiles.properties
+/nbproject/private.properties
 /nbproject/private.xml
 
-# IDEs
-/.idea/
-/*.iml
-/.classpath
-/.project
-/.settings/
-/.vscode/
+# NetBeans cache
 
-# OS files
+/nbproject/build-impl.xml
+/nbproject/genfiles.properties
+
+# Libraries (optional if you manage dependencies separately)
+
+*.jar
+
+# OS generated files
+
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
+# Temporary files
+
+*.tmp
+*.swp
+*.swo
+
+# Run scripts generated locally
+
+run.bat
+
+# Database local files
+
+*.db
+*.sqlite
+
+# Environment files
+
+.env
+
+# Node modules (if frontend added later)
+
+node_modules/
+
+# VS Code settings
+
+.vscode/

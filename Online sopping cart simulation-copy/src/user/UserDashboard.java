@@ -19,11 +19,12 @@ public class UserDashboard extends JFrame {
     JPanel productPanel;
     JPanel cartPanel;
     JPanel orderPanel;
+    JPanel recentOrdersPanel;
 
     JTextField searchField;
     JComboBox<String> categoryBox;
 
-    JLabel lblWallet, lblCartTotal, lblOrders, lblAddress;
+    JLabel lblWallet, lblCartTotal, lblOrders, lblAddress, lblDashCartTotal;
 
     // Store selected cart item IDs
     List<Integer> selectedCartIds = new ArrayList<>();
@@ -81,7 +82,7 @@ public class UserDashboard extends JFrame {
         s.add(menuItem("Shop Products", "/icons/products.png"));
         s.add(menuItem("My Cart", "/icons/cart.png"));
         s.add(menuItem("My Orders", "/icons/orders.png"));
-        s.add(menuItem("Address", "/icons/profile.png"));
+        s.add(menuItem("My Profile", "/icons/profile.png"));
         s.add(menuItem("Wallet", "/icons/wallet.png"));
 
         s.add(Box.createVerticalGlue());
@@ -130,8 +131,8 @@ public class UserDashboard extends JFrame {
                     case "My Orders":
                         loadOrders();
                         break;
-                    case "Address":
-                        editAddress();
+                    case "My Profile":
+                        editProfile();
                         break;
                     case "Wallet":
                         rechargeWallet();
@@ -185,20 +186,42 @@ public class UserDashboard extends JFrame {
     }
 
     JPanel dashboard() {
-        JPanel p = new JPanel(new GridLayout(2, 2, 30, 30));
+        JPanel wrapper = new JPanel(new BorderLayout(30, 30));
+        wrapper.setBackground(Theme.BG);
+
+        JPanel p = new JPanel(new GridLayout(1, 4, 20, 0));
         p.setBackground(Theme.BG);
 
         lblWallet = new JLabel("₹ 0.00");
-        lblCartTotal = new JLabel("₹ 0.00");
+        lblDashCartTotal = new JLabel("₹ 0.00");
         lblOrders = new JLabel("0");
         lblAddress = new JLabel("-");
 
         p.add(statCard("Wallet Balance", lblWallet, Theme.BLUE));
-        p.add(statCard("Cart Total", lblCartTotal, Theme.ORANGE));
+        p.add(statCard("Cart Total", lblDashCartTotal, Theme.ORANGE));
         p.add(statCard("Total Orders", lblOrders, Theme.YELLOW));
         p.add(statCard("Shipping Address", lblAddress, new Color(100, 100, 100)));
 
-        return p;
+        wrapper.add(p, BorderLayout.NORTH);
+
+        JPanel recentPanel = new JPanel(new BorderLayout(0, 15));
+        recentPanel.setBackground(Theme.BG);
+        JLabel lblRecent = new JLabel("Recent Activity");
+        lblRecent.setFont(Theme.HEADER);
+        recentPanel.add(lblRecent, BorderLayout.NORTH);
+
+        recentOrdersPanel = new JPanel();
+        recentOrdersPanel.setLayout(new BoxLayout(recentOrdersPanel, BoxLayout.Y_AXIS));
+        recentOrdersPanel.setBackground(Color.WHITE);
+        
+        JScrollPane scroll = new JScrollPane(recentOrdersPanel);
+        scroll.setBorder(BorderFactory.createLineBorder(new Color(230, 230, 230)));
+        scroll.getViewport().setBackground(Color.WHITE);
+        recentPanel.add(scroll, BorderLayout.CENTER);
+
+        wrapper.add(recentPanel, BorderLayout.CENTER);
+
+        return wrapper;
     }
 
     JPanel statCard(String title, JLabel value, Color topColor) {
@@ -237,7 +260,7 @@ public class UserDashboard extends JFrame {
         searchField.setFont(Theme.NORMAL);
         JButton searchBtn = createBtn("Search", Theme.BLUE);
 
-        categoryBox = new JComboBox<>(new String[] { "All", "Electronics", "Clothing", "Shoes" });
+        categoryBox = new JComboBox<>(new String[] { "All", "Electronics", "Fashion", "Footwear" });
         categoryBox.setFont(Theme.NORMAL);
 
         searchBtn.addActionListener(e -> loadProducts());
@@ -295,7 +318,8 @@ public class UserDashboard extends JFrame {
                         rs.getString("name"),
                         rs.getDouble("price"),
                         rs.getString("image_path"),
-                        rs.getInt("stock")));
+                        rs.getInt("stock"),
+                        rs.getString("category")));
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -306,7 +330,7 @@ public class UserDashboard extends JFrame {
         productPanel.repaint();
     }
 
-    JPanel productCard(int id, String name, double price, String img, int stock) {
+    JPanel productCard(int id, String name, double price, String img, int stock, String category) {
         JPanel card = new JPanel(new BorderLayout());
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createLineBorder(new Color(230, 230, 230)));
@@ -314,8 +338,17 @@ public class UserDashboard extends JFrame {
         JLabel image = new JLabel("", SwingConstants.CENTER);
         image.setPreferredSize(new Dimension(0, 180));
         try {
-            image.setIcon(new ImageIcon(new ImageIcon(getClass().getResource(img))
-                    .getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH)));
+            java.net.URL imgUrl = getClass().getResource(img);
+            if(imgUrl != null) {
+                image.setIcon(new ImageIcon(new ImageIcon(imgUrl).getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH)));
+            } else {
+                java.io.File f = new java.io.File("src" + img);
+                if(f.exists()){
+                    image.setIcon(new ImageIcon(new ImageIcon(f.getAbsolutePath()).getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH)));
+                } else {
+                    image.setText("No Image");
+                }
+            }
         } catch (Exception e) {
             image.setText("No Image");
         }
@@ -340,10 +373,25 @@ public class UserDashboard extends JFrame {
         lblStock.setForeground(stock > 0 ? new Color(0, 150, 0) : Color.RED);
         lblStock.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        JComboBox<String> sizeBox = null;
+        if (category != null && (category.toLowerCase().contains("fashion") || category.toLowerCase().contains("footwear") || category.toLowerCase().contains("clothing") || category.toLowerCase().contains("shoes"))) {
+            String[] sizes = {"S", "M", "L", "XL", "XXL"};
+            if (category.toLowerCase().contains("footwear") || category.toLowerCase().contains("shoes")) {
+                sizes = new String[]{"6", "7", "8", "9", "10", "11"};
+            }
+            sizeBox = new JComboBox<>(sizes);
+            sizeBox.setMaximumSize(new Dimension(80, 25));
+            sizeBox.setAlignmentX(Component.CENTER_ALIGNMENT);
+        }
+
+        final JComboBox<String> finalSizeBox = sizeBox;
         JButton add = createBtn("Add To Cart", Theme.ORANGE);
         add.setAlignmentX(Component.CENTER_ALIGNMENT);
         add.setEnabled(stock > 0);
-        add.addActionListener(e -> addToCart(id, price));
+        add.addActionListener(e -> {
+            String selectedSize = finalSizeBox != null ? (String) finalSizeBox.getSelectedItem() : "";
+            addToCart(id, price, selectedSize);
+        });
 
         info.add(lblName);
         info.add(Box.createVerticalStrut(5));
@@ -351,13 +399,23 @@ public class UserDashboard extends JFrame {
         info.add(Box.createVerticalStrut(5));
         info.add(lblStock);
         info.add(Box.createVerticalStrut(15));
+        if (sizeBox != null) {
+            JPanel sizePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
+            sizePanel.setBackground(Color.WHITE);
+            JLabel sizeLbl = new JLabel("Select Size:");
+            sizeLbl.setFont(Theme.SMALL);
+            sizePanel.add(sizeLbl);
+            sizePanel.add(sizeBox);
+            info.add(sizePanel);
+            info.add(Box.createVerticalStrut(10));
+        }
         info.add(add);
 
         card.add(info, BorderLayout.CENTER);
         return card;
     }
 
-    void addToCart(int productId, double price) {
+    void addToCart(int productId, double price, String size) {
         try (Connection con = DBConnection.getConnection()) {
             PreparedStatement ck = con.prepareStatement("SELECT stock FROM products WHERE id=?");
             ck.setInt(1, productId);
@@ -368,10 +426,11 @@ public class UserDashboard extends JFrame {
             }
 
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO cart(user_id,product_id,quantity,price) VALUES(?,?,1,?)");
+                    "INSERT INTO cart(user_id,product_id,quantity,price,size) VALUES(?,?,1,?,?)");
             ps.setInt(1, userId);
             ps.setInt(2, productId);
             ps.setDouble(3, price);
+            ps.setString(4, size);
             ps.executeUpdate();
 
             JOptionPane.showMessageDialog(this, "Product Added To Cart");
@@ -395,6 +454,7 @@ public class UserDashboard extends JFrame {
 
         JLabel lblTotal = new JLabel("Selected Items Total: ");
         lblTotal.setFont(Theme.HEADER);
+        lblCartTotal = new JLabel("₹ 0.00");
         lblCartTotal.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblCartTotal.setForeground(Theme.BLUE);
 
@@ -405,7 +465,7 @@ public class UserDashboard extends JFrame {
 
         JButton checkout = createBtn("Place Order", Theme.ORANGE);
         checkout.setPreferredSize(new Dimension(200, 50));
-        checkout.addActionListener(e -> placeOrder());
+        checkout.addActionListener(e -> showCheckoutDialog());
 
         bottom.add(totalPanel, BorderLayout.WEST);
         bottom.add(checkout, BorderLayout.EAST);
@@ -422,19 +482,28 @@ public class UserDashboard extends JFrame {
 
     void loadCart() {
         cartPanel.removeAll();
-        selectedCartIds.clear(); // Clear selections on load
+        int itemCount = 0;
         try (Connection con = DBConnection.getConnection()) {
             PreparedStatement ps = con.prepareStatement(
-                    "SELECT c.id,p.name,c.quantity,c.price,p.image_path FROM cart c JOIN products p ON c.product_id=p.id WHERE c.user_id=?");
+                    "SELECT c.id,p.name,c.quantity,c.price,p.image_path,c.size FROM cart c JOIN products p ON c.product_id=p.id WHERE c.user_id=?");
             ps.setInt(1, userId);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
+                itemCount++;
                 cartPanel.add(cartCard(
                         rs.getInt("id"),
                         rs.getString("name"),
                         rs.getInt("quantity"),
                         rs.getDouble("price"),
-                        rs.getString("image_path")));
+                        rs.getString("image_path"),
+                        rs.getString("size")));
+            }
+            if (itemCount == 0) {
+                JLabel emptyLabel = new JLabel("No items in the cart", SwingConstants.CENTER);
+                emptyLabel.setFont(Theme.HEADER);
+                emptyLabel.setForeground(Theme.GRAY);
+                emptyLabel.setBorder(BorderFactory.createEmptyBorder(50, 0, 50, 0));
+                cartPanel.add(emptyLabel);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -446,7 +515,7 @@ public class UserDashboard extends JFrame {
         cartPanel.repaint();
     }
 
-    JPanel cartCard(int id, String name, int qty, double price, String img) {
+    JPanel cartCard(int id, String name, int qty, double price, String img, String size) {
         JPanel card = new JPanel(new BorderLayout(15, 0));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
@@ -455,6 +524,7 @@ public class UserDashboard extends JFrame {
         // Selection Checkbox
         JCheckBox select = new JCheckBox();
         select.setBackground(Color.WHITE);
+        select.setSelected(selectedCartIds.contains(id));
         select.addActionListener(e -> {
             if (select.isSelected())
                 selectedCartIds.add(id);
@@ -469,8 +539,17 @@ public class UserDashboard extends JFrame {
 
         JLabel image = new JLabel("", SwingConstants.CENTER);
         try {
-            image.setIcon(new ImageIcon(new ImageIcon(getClass().getResource(img))
-                    .getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+            java.net.URL imgUrl = getClass().getResource(img);
+            if(imgUrl != null) {
+                image.setIcon(new ImageIcon(new ImageIcon(imgUrl).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+            } else {
+                java.io.File f = new java.io.File("src" + img);
+                if(f.exists()){
+                    image.setIcon(new ImageIcon(new ImageIcon(f.getAbsolutePath()).getImage().getScaledInstance(80, 80, Image.SCALE_SMOOTH)));
+                } else {
+                    image.setText("No Image");
+                }
+            }
         } catch (Exception e) {
             image.setText("No Image");
         }
@@ -480,7 +559,11 @@ public class UserDashboard extends JFrame {
         info.setBackground(Color.WHITE);
         info.setBorder(BorderFactory.createEmptyBorder(0, 20, 0, 0));
 
-        JLabel lblName = new JLabel(name);
+        String displayName = name;
+        if (size != null && !size.trim().isEmpty()) {
+            displayName += " (Size: " + size + ")";
+        }
+        JLabel lblName = new JLabel(displayName);
         lblName.setFont(Theme.NORMAL);
         info.add(lblName);
 
@@ -558,29 +641,51 @@ public class UserDashboard extends JFrame {
             PreparedStatement ps = con.prepareStatement("DELETE FROM cart WHERE id=?");
             ps.setInt(1, id);
             ps.executeUpdate();
+            selectedCartIds.remove((Integer) id);
             loadCart();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    void placeOrder() {
+    void showCheckoutDialog() {
         if (selectedCartIds.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please select items to buy!");
             return;
         }
-
+        
         try (Connection con = DBConnection.getConnection()) {
-            con.setAutoCommit(false);
-
             String placeholders = selectedCartIds.toString().replace("[", "(").replace("]", ")");
-
-            // Get Total for Selected
+            
+            // Get Items for Summary
             ResultSet rs = con.createStatement()
-                    .executeQuery("SELECT SUM(quantity*price) FROM cart WHERE id IN " + placeholders);
-            rs.next();
-            double totalAmount = rs.getDouble(1);
-
+                    .executeQuery("SELECT c.id, p.name, c.quantity, c.price, c.size FROM cart c JOIN products p ON c.product_id=p.id WHERE c.id IN " + placeholders);
+                    
+            StringBuilder sb = new StringBuilder();
+            sb.append("<html><body style='font-family:sans-serif;'><h2>Order Summary</h2><table width='400' cellpadding='5'>");
+            sb.append("<tr bgcolor='#f0f0f0'><th align='left'>Product</th><th>Size</th><th>Qty</th><th align='right'>Price</th></tr>");
+            
+            double totalAmount = 0;
+            while (rs.next()) {
+                String name = rs.getString("name");
+                if (name.length() > 20) name = name.substring(0, 17) + "...";
+                String size = rs.getString("size");
+                int qty = rs.getInt("quantity");
+                double price = rs.getDouble("price");
+                double itemTotal = qty * price;
+                totalAmount += itemTotal;
+                
+                sb.append("<tr>");
+                sb.append("<td>").append(name).append("</td>");
+                sb.append("<td align='center'>").append(size != null && !size.isEmpty() ? size : "-").append("</td>");
+                sb.append("<td align='center'>").append(qty).append("</td>");
+                sb.append("<td align='right'>₹ ").append(String.format("%.2f", itemTotal)).append("</td>");
+                sb.append("</tr>");
+            }
+            sb.append("</table><hr>");
+            sb.append("<h2 style='color:blue;' align='right'>Final Total: ₹ ").append(String.format("%.2f", totalAmount)).append("</h2>");
+            sb.append("</body></html>");
+            
             // Check Wallet
             PreparedStatement wallet = con.prepareStatement("SELECT balance FROM wallet WHERE user_id=?");
             wallet.setInt(1, userId);
@@ -589,9 +694,22 @@ public class UserDashboard extends JFrame {
             double balance = wr.getDouble(1);
 
             if (balance < totalAmount) {
-                JOptionPane.showMessageDialog(this, "Insufficient Wallet Balance");
+                JOptionPane.showMessageDialog(this, "Insufficient Wallet Balance!\nRequired: ₹ " + String.format("%.2f", totalAmount) + "\nYour Wallet: ₹ " + String.format("%.2f", balance));
                 return;
             }
+            
+            int confirm = JOptionPane.showConfirmDialog(this, sb.toString(), "Confirm Checkout", JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (confirm == JOptionPane.YES_OPTION) {
+                executeOrder(totalAmount, placeholders);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    void executeOrder(double totalAmount, String placeholders) {
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
 
             // Deduct Wallet
             PreparedStatement deduct = con.prepareStatement("UPDATE wallet SET balance=balance-? WHERE user_id=?");
@@ -613,33 +731,56 @@ public class UserDashboard extends JFrame {
 
             // Move Selected Cart to Order Items and Deduct Stock
             ResultSet cr = con.createStatement()
-                    .executeQuery("SELECT product_id, quantity, price FROM cart WHERE id IN " + placeholders);
+                    .executeQuery("SELECT product_id, quantity, price, size FROM cart WHERE id IN " + placeholders);
 
             PreparedStatement insItem = con
-                    .prepareStatement("INSERT INTO order_items(order_id, product_id, quantity, price) VALUES(?,?,?,?)");
+                    .prepareStatement("INSERT INTO order_items(order_id, product_id, quantity, price, size) VALUES(?,?,?,?,?)");
             PreparedStatement updStock = con.prepareStatement("UPDATE products SET stock=stock-? WHERE id=?");
+
+            StringBuilder billText = new StringBuilder();
+            billText.append("<html><body style='font-family:sans-serif;'><h2>Invoice / Bill</h2><hr>");
+            billText.append("<b>Order ID:</b> #").append(orderId).append("<br>");
+            billText.append("<b>Date:</b> ").append(new java.util.Date().toString()).append("<br><br>");
+            billText.append("<table width='350' cellpadding='4'><tr bgcolor='#e0e0e0'><th>Prod ID</th><th>Qty</th><th>Size</th><th align='right'>Price</th></tr>");
 
             while (cr.next()) {
                 int pid = cr.getInt("product_id");
                 int qty = cr.getInt("quantity");
                 double pr = cr.getDouble("price");
+                String sz = cr.getString("size");
 
                 insItem.setInt(1, orderId);
                 insItem.setInt(2, pid);
                 insItem.setInt(3, qty);
                 insItem.setDouble(4, pr);
+                insItem.setString(5, sz);
                 insItem.executeUpdate();
 
                 updStock.setInt(1, qty);
                 updStock.setInt(2, pid);
                 updStock.executeUpdate();
+                
+                billText.append("<tr><td align='center'>").append(pid)
+                        .append("</td><td align='center'>").append(qty)
+                        .append("</td><td align='center'>").append(sz != null && !sz.isEmpty() ? sz : "-")
+                        .append("</td><td align='right'>₹ ").append(String.format("%.2f", pr * qty))
+                        .append("</td></tr>");
             }
+            
+            billText.append("</table><hr>");
+            billText.append("<b>Total Deducted:</b> ₹ ").append(String.format("%.2f", totalAmount)).append("<br><br>");
+            billText.append("<i>Thank you for shopping with AVVJ Cart!</i>");
+            billText.append("</body></html>");
 
             // Clear Selected items from Cart
             con.createStatement().executeUpdate("DELETE FROM cart WHERE id IN " + placeholders);
+            selectedCartIds.clear();
 
             con.commit();
-            JOptionPane.showMessageDialog(this, "Order Placed Successfully!");
+            
+            // Show Bill
+            JOptionPane.showMessageDialog(this, billText.toString(), "Bill Receipt", JOptionPane.INFORMATION_MESSAGE);
+            
             loadStats();
             loadOrders();
         } catch (Exception e) {
@@ -667,9 +808,11 @@ public class UserDashboard extends JFrame {
         orderPanel.removeAll();
         try (Connection con = DBConnection.getConnection()) {
             // Fetch items grouped by order or just flat detailed items
-            String sql = "SELECT o.id as oid, o.status, o.order_date, p.name, p.image_path, oi.price, oi.quantity " +
+            String sql = "SELECT o.id as oid, o.status, o.order_date, p.name, p.image_path, oi.price, oi.quantity, u.address, oi.size "
+                    +
                     "FROM orders o JOIN order_items oi ON o.id = oi.order_id " +
                     "JOIN products p ON oi.product_id = p.id " +
+                    "JOIN users u ON o.user_id = u.id " +
                     "WHERE o.user_id = ? ORDER BY o.order_date DESC";
 
             PreparedStatement ps = con.prepareStatement(sql);
@@ -684,7 +827,9 @@ public class UserDashboard extends JFrame {
                         rs.getDouble("price"),
                         rs.getInt("quantity"),
                         rs.getString("status"),
-                        rs.getTimestamp("order_date")));
+                        rs.getTimestamp("order_date"),
+                        rs.getString("address"),
+                        rs.getString("size")));
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -695,42 +840,62 @@ public class UserDashboard extends JFrame {
         orderPanel.repaint();
     }
 
-    JPanel orderDetailCard(int oid, String name, String img, double price, int qty, String status, Timestamp date) {
+    JPanel orderDetailCard(int oid, String name, String img, double price, int qty, String status, Timestamp date,
+            String address, String size) {
         JPanel card = new JPanel(new BorderLayout(20, 0));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(230, 230, 230)),
                 BorderFactory.createEmptyBorder(20, 25, 20, 25)));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
 
         JLabel image = new JLabel("", SwingConstants.CENTER);
         try {
-            image.setIcon(new ImageIcon(new ImageIcon(getClass().getResource(img))
-                    .getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH)));
+            java.net.URL imgUrl = getClass().getResource(img);
+            if(imgUrl != null) {
+                image.setIcon(new ImageIcon(new ImageIcon(imgUrl).getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH)));
+            } else {
+                java.io.File f = new java.io.File("src" + img);
+                if(f.exists()){
+                    image.setIcon(new ImageIcon(new ImageIcon(f.getAbsolutePath()).getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH)));
+                } else {
+                    image.setText("No Image");
+                }
+            }
         } catch (Exception e) {
             image.setText("No Image");
         }
         card.add(image, BorderLayout.WEST);
 
-        JPanel info = new JPanel(new GridLayout(1, 3, 20, 0));
+        JPanel info = new JPanel(new GridBagLayout());
         info.setBackground(Color.WHITE);
         info.setBorder(BorderFactory.createEmptyBorder(0, 20, 0, 0));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 1.0;
+        gbc.insets = new Insets(0, 10, 0, 10);
 
         // Product & Order ID
-        JPanel namePanel = new JPanel(new GridLayout(2, 1));
+        JPanel namePanel = new JPanel(new GridLayout(3, 1));
         namePanel.setBackground(Color.WHITE);
-        JLabel lblName = new JLabel(name);
+        String dName = name;
+        if(dName.length() > 25) dName = dName.substring(0,22) + "...";
+        JLabel lblName = new JLabel("<html><div style='width:160px;'>" + dName + "</div></html>");
         lblName.setFont(Theme.HEADER);
         JLabel lblOid = new JLabel("Order #" + oid + " | Qty: " + qty);
         lblOid.setFont(Theme.SMALL);
         lblOid.setForeground(Theme.GRAY);
+        JLabel lblSize = new JLabel(size != null && !size.trim().isEmpty() ? "Size: " + size : " ");
+        lblSize.setFont(Theme.SMALL);
+        lblSize.setForeground(Theme.GRAY);
         namePanel.add(lblName);
         namePanel.add(lblOid);
+        namePanel.add(lblSize);
 
         // Price & Date
         JPanel pricePanel = new JPanel(new GridLayout(2, 1));
         pricePanel.setBackground(Color.WHITE);
-        JLabel lblPrice = new JLabel("₹ " + (price * qty));
+        JLabel lblPrice = new JLabel("₹ " + String.format("%.2f", price * qty));
         lblPrice.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblPrice.setForeground(Theme.BLUE);
         JLabel lblDate = new JLabel(date.toString().substring(0, 16));
@@ -739,37 +904,128 @@ public class UserDashboard extends JFrame {
         pricePanel.add(lblPrice);
         pricePanel.add(lblDate);
 
+        // Address Field
+        JPanel addressPanel = new JPanel(new BorderLayout());
+        addressPanel.setBackground(Color.WHITE);
+        String displayAddress = (address == null || address.trim().isEmpty() || address.equals("-"))
+                ? "No Shipping Address Provided"
+                : address;
+        JLabel lblAddress = new JLabel("<html><div style='width:180px; color:#555555;'><b>Ship To:</b><br>"
+                + displayAddress + "</div></html>");
+        lblAddress.setFont(Theme.SMALL);
+        lblAddress.setVerticalAlignment(SwingConstants.TOP);
+        addressPanel.add(lblAddress, BorderLayout.CENTER);
+
         // Status
         JPanel statusPanel = new JPanel(new BorderLayout());
         statusPanel.setBackground(Color.WHITE);
         JLabel lblStatus = new JLabel(status, SwingConstants.RIGHT);
-        lblStatus.setFont(Theme.NORMAL);
-        lblStatus.setForeground(new Color(0, 150, 0));
+        lblStatus.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblStatus.setForeground(new Color(0, 180, 0));
         statusPanel.add(lblStatus, BorderLayout.CENTER);
 
-        info.add(namePanel);
-        info.add(pricePanel);
-        info.add(statusPanel);
+        gbc.weightx = 1.0; gbc.gridx = 0; info.add(namePanel, gbc);
+        gbc.weightx = 0.5; gbc.gridx = 1; info.add(pricePanel, gbc);
+        gbc.weightx = 1.0; gbc.gridx = 2; info.add(addressPanel, gbc);
+        gbc.weightx = 0.5; gbc.gridx = 3; info.add(statusPanel, gbc);
 
         card.add(info, BorderLayout.CENTER);
         return card;
     }
 
-    void editAddress() {
-        JTextArea area = new JTextArea(lblAddress.getText(), 5, 20);
-        int res = JOptionPane.showConfirmDialog(this, new JScrollPane(area), "Edit Address",
-                JOptionPane.OK_CANCEL_OPTION);
-        if (res == JOptionPane.OK_OPTION) {
-            try (Connection con = DBConnection.getConnection()) {
-                PreparedStatement ps = con.prepareStatement("UPDATE users SET address=? WHERE id=?");
-                ps.setString(1, area.getText());
-                ps.setInt(2, userId);
-                ps.executeUpdate();
-                loadStats();
-            } catch (Exception e) {
-                e.printStackTrace();
+    void editProfile() {
+        JDialog dialog = new JDialog(this, "Edit My Profile", true);
+        dialog.setSize(450, 450);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        JTextField txtName = new JTextField(20);
+        JTextField txtEmail = new JTextField(20);
+        JTextField txtMobile = new JTextField(20);
+        JTextField txtAge = new JTextField(20);
+        JTextArea txtAddress = new JTextArea(3, 20);
+        txtAddress.setLineWrap(true);
+        txtAddress.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+
+        try (Connection con = DBConnection.getConnection()) {
+            PreparedStatement ps = con.prepareStatement("SELECT * FROM users WHERE id=?");
+            ps.setInt(1, userId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                txtName.setText(rs.getString("username"));
+                txtEmail.setText(rs.getString("email"));
+                txtMobile.setText(rs.getString("mobile"));
+                txtAge.setText(String.valueOf(rs.getInt("age")));
+                txtAddress.setText(rs.getString("address"));
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
+
+        JButton btnSave = createBtn("Save Details", Theme.ORANGE);
+        btnSave.addActionListener(e -> {
+            try (Connection con = DBConnection.getConnection()) {
+                PreparedStatement ps = con.prepareStatement("UPDATE users SET username=?, email=?, mobile=?, age=?, address=? WHERE id=?");
+                ps.setString(1, txtName.getText().trim());
+                ps.setString(2, txtEmail.getText().trim());
+                ps.setString(3, txtMobile.getText().trim());
+                try {
+                    ps.setInt(4, Integer.parseInt(txtAge.getText().trim()));
+                } catch(Exception ex) {
+                    ps.setNull(4, java.sql.Types.INTEGER);
+                }
+                ps.setString(5, txtAddress.getText().trim());
+                ps.setInt(6, userId);
+                ps.executeUpdate();
+                
+                // Update header username and dash components
+                this.username = txtName.getText().trim();
+                Component[] comps = ((JPanel)getContentPane().getComponent(0)).getComponents();
+                for(Component c: comps) {
+                    if (c instanceof JPanel && ((JPanel)c).getPreferredSize().height == 70) {
+                        JLabel t = (JLabel) ((JPanel)c).getComponent(0);
+                        t.setText("Welcome back, " + this.username);
+                    }
+                }
+                lblAddress.setText("<html><div style='width:120px;'>" + txtAddress.getText().trim() + "</div></html>");
+                dialog.dispose();
+                JOptionPane.showMessageDialog(this, "Profile Updated Successfully!");
+                loadStats();
+            } catch (SQLIntegrityConstraintViolationException ex) {
+                JOptionPane.showMessageDialog(dialog, "Username or Email already exists!");
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(dialog, "Error: " + ex.getMessage());
+            }
+        });
+
+        int row = 0;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Username:"), gbc);
+        gbc.gridx = 1; dialog.add(txtName, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Email:"), gbc);
+        gbc.gridx = 1; dialog.add(txtEmail, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Mobile:"), gbc);
+        gbc.gridx = 1; dialog.add(txtMobile, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Age:"), gbc);
+        gbc.gridx = 1; dialog.add(txtAge, gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; dialog.add(new JLabel("Address:"), gbc);
+        gbc.gridx = 1; dialog.add(new JScrollPane(txtAddress), gbc);
+
+        row++;
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2; dialog.add(btnSave, gbc);
+
+        dialog.setVisible(true);
     }
 
     void rechargeWallet() {
@@ -817,7 +1073,45 @@ public class UserDashboard extends JFrame {
             double total = 0;
             if (rs.next())
                 total = rs.getDouble(1);
-            lblCartTotal.setText("₹ " + String.format("%.2f", total));
+            lblDashCartTotal.setText("₹ " + String.format("%.2f", total));
+
+            if (recentOrdersPanel != null) {
+                recentOrdersPanel.removeAll();
+                ResultSet rsRecent = con.createStatement().executeQuery(
+                        "SELECT id, total_amount, status, order_date FROM orders WHERE user_id=" + userId + " ORDER BY order_date DESC LIMIT 5");
+                
+                boolean hasRecent = false;
+                while(rsRecent.next()) {
+                    hasRecent = true;
+                    JPanel row = new JPanel(new GridLayout(1, 4, 10, 0));
+                    row.setBackground(Color.WHITE);
+                    row.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+                    row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+                    
+                    row.add(new JLabel("Order #" + rsRecent.getInt("id")));
+                    row.add(new JLabel(rsRecent.getTimestamp("order_date").toString().substring(0, 16)));
+                    
+                    JLabel amt = new JLabel("₹ " + String.format("%.2f", rsRecent.getDouble("total_amount")));
+                    amt.setForeground(Theme.BLUE);
+                    amt.setFont(new Font("Segoe UI", Font.BOLD, 14));
+                    row.add(amt);
+                    
+                    JLabel st = new JLabel(rsRecent.getString("status"));
+                    st.setForeground(new Color(0, 150, 0));
+                    row.add(st);
+                    
+                    recentOrdersPanel.add(row);
+                    recentOrdersPanel.add(new JSeparator());
+                }
+                if (!hasRecent) {
+                    JLabel none = new JLabel("No recent orders found.");
+                    none.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+                    none.setForeground(Theme.GRAY);
+                    recentOrdersPanel.add(none);
+                }
+                recentOrdersPanel.revalidate();
+                recentOrdersPanel.repaint();
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
